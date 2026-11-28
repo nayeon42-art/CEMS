@@ -14,11 +14,13 @@ function showView(name){document.querySelectorAll("#studentApp .view-section").f
 function statusPill(s){return `<span class="status-pill ${s}">${statusText(s)}</span>`}
 async function loadAccount(){
  const [pRes,cRes,payRes]=await Promise.all([
-  client.from("profiles").select("id,student_number,full_name,college_id,major,academic_year,semester,avatar_path,must_change_password,colleges!college_id(name)").eq("id",currentUser.id).single(),
+  client.from("profiles").select("id,role,student_number,full_name,college_id,major,academic_year,semester,avatar_path,must_change_password,colleges!college_id(name)").eq("id",currentUser.id).single(),
   client.from("charges").select("id,amount,description,term_label,created_at,fee_types(name)").eq("student_id",currentUser.id).order("created_at",{ascending:false}),
   client.from("payments").select("id,amount,method,transaction_ref,payment_date,status,created_at,rejection_reason,proof_path").eq("student_id",currentUser.id).order("created_at",{ascending:false})
  ]);
- if(pRes.error) throw pRes.error; profile=pRes.data;charges=cRes.data||[];payments=payRes.data||[];
+ if(pRes.error) throw pRes.error; profile=pRes.data;
+ if(profile.role!=="student"){const e=new Error("staff");e.staff=true;throw e}
+charges=cRes.data||[];payments=payRes.data||[];
  const total=charges.reduce((a,x)=>a+Number(x.amount),0),paid=payments.filter(x=>x.status==="confirmed").reduce((a,x)=>a+Number(x.amount),0),pending=payments.filter(x=>x.status==="pending").reduce((a,x)=>a+Number(x.amount),0);
  const name=profile.full_name||"الطالب";$("studentName").textContent=name;$("studentNumber").textContent=profile.student_number||"—";EL.setAvatar($("studentAvatar"),profile.avatar_path,name);$("studentAcademic").textContent=academicLine();
  $("studentRemaining").textContent=fmt(Math.max(0,total-paid));$("studentTotalFees").textContent=fmt(total);$("studentPaid").textContent=fmt(paid);$("studentPending").textContent=fmt(pending);
@@ -79,7 +81,7 @@ async function enterApp(){
 async function handleLogin(e){e.preventDefault();if(!client){authMessage("أكمل إعداد config.js وملف قاعدة البيانات أولًا.");return}authMessage("جارٍ التحقق من بيانات الدخول...");
  const id=$("studentEmail").value.trim();const email=id.includes("@")?id:`${id}@${STUDENT_DOMAIN}`.toLowerCase();
  const {data,error}=await client.auth.signInWithPassword({email,password:$("studentPassword").value});if(error){authMessage("تعذر تسجيل الدخول. تحقق من البيانات أو تواصل مع الإدارة.");return}
- currentUser=data.user;try{await enterApp();showView("overview")}catch(err){await client.auth.signOut();authMessage("تعذر تحميل السجل: "+err.message)}}
+ currentUser=data.user;try{await enterApp();showView("overview")}catch(err){await client.auth.signOut();authMessage(err.staff?"هذا حساب موظف. استخدم بوابة الموظفين (admin.html).":"تعذر تحميل السجل: "+err.message)}}
 async function submitPayment(e){e.preventDefault();if(!client)return;const file=$("paymentProof").files[0];if(!file||file.size>5*1024*1024){$("paymentMessage").textContent="اختر ملفًا لا يتجاوز 5MB.";return}if(!["image/png","image/jpeg","application/pdf"].includes(file.type)){toast("نوع الملف غير مدعوم");return}
  const ref=$("transactionRef").value.trim();
  const dup=await client.rpc("transaction_ref_exists",{p_ref:ref});if(dup.data===true){$("paymentMessage").textContent="رقم العملية مستخدم من قبل.";return}
