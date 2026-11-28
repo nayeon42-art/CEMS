@@ -1,6 +1,6 @@
 // ضع هنا بيانات مشروع Supabase الجديد (Project Settings -> API)
 window.EDULEDGER_CONFIG = {
-  SUPABASE_URL: "https://uozmmescfdvwyiavlymh.supabase.co/rest/v1/",
+  SUPABASE_URL: "https://uozmmescfdvwyiavlymh.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_PPZUMpTzwAlTNA-w6t5dvQ__8xSGUL0",
   STORAGE_BUCKET: "payment-proofs",   // إيصالات الدفع (خاص)
   AVATAR_BUCKET: "avatars",           // الصور الشخصية (عام)
