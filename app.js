@@ -81,14 +81,14 @@ async function enterApp(){
 async function handleLogin(e){e.preventDefault();if(!client){authMessage("أكمل إعداد config.js وملف قاعدة البيانات أولًا.");return}authMessage("جارٍ التحقق من بيانات الدخول...");
  const id=$("studentEmail").value.trim();const email=id.includes("@")?id:`${id}@${STUDENT_DOMAIN}`.toLowerCase();
  const {data,error}=await client.auth.signInWithPassword({email,password:$("studentPassword").value});if(error){authMessage("تعذر تسجيل الدخول. تحقق من البيانات أو تواصل مع الإدارة.");return}
- currentUser=data.user;try{await enterApp();showView("overview")}catch(err){await client.auth.signOut();authMessage(err.staff?"هذا حساب موظف. استخدم بوابة الموظفين (admin.html).":"تعذر تحميل السجل: "+err.message)}}
+ currentUser=data.user;try{await enterApp();showView("overview")}catch(err){console.error(err);await client.auth.signOut();authMessage(err.staff?"هذا الحساب خاص بالموظفين. استخدم بوابة الموظفين للدخول.":"تعذر تحميل بياناتك حاليًا، حاول مرة أخرى لاحقًا.")}}
 async function submitPayment(e){e.preventDefault();if(!client)return;const file=$("paymentProof").files[0];if(!file||file.size>5*1024*1024){$("paymentMessage").textContent="اختر ملفًا لا يتجاوز 5MB.";return}if(!["image/png","image/jpeg","application/pdf"].includes(file.type)){toast("نوع الملف غير مدعوم");return}
  const ref=$("transactionRef").value.trim();
  const dup=await client.rpc("transaction_ref_exists",{p_ref:ref});if(dup.data===true){$("paymentMessage").textContent="رقم العملية مستخدم من قبل.";return}
  $("paymentMessage").textContent="جارٍ رفع الإثبات...";const ext=file.name.split(".").pop().toLowerCase(),path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
- const up=await client.storage.from(CFG.STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error){$("paymentMessage").textContent="تعذر رفع الملف: "+up.error.message;return}
+ const up=await client.storage.from(CFG.STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error){$("paymentMessage").textContent="تعذر رفع الملف، تأكد أن حجمه أقل من 5 ميغابايت وأنه صورة أو PDF.";return}
  const ins=await client.from("payments").insert({student_id:currentUser.id,amount:Number($("paymentAmount").value),method:$("paymentMethod").value,transaction_ref:ref,payment_date:$("paymentDate").value,proof_path:path,status:"pending"});
- if(ins.error){$("paymentMessage").textContent="تعذر تسجيل الدفعة: "+ins.error.message;return}
+ if(ins.error){$("paymentMessage").textContent=(/duplicate|unique/i.test(ins.error.message)?"رقم العملية هذا مسجل من قبل.":"تعذر تسجيل الدفعة، حاول مرة أخرى.");return}
  $("paymentForm").reset();$("paymentMessage").textContent="تم إرسال إثبات الدفع للمراجعة.";await loadAccount();toast("تم إرسال إثبات الدفع");
 }
 async function logout(){clearInterval(pollTimer);if(client)await client.auth.signOut();currentUser=null;profile=null;notifications=[];EL.closeSettings();$("studentApp").classList.add("hidden");$("authScreen").classList.remove("hidden")}
