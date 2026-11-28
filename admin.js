@@ -162,7 +162,7 @@ async function loadStudents(page) {
 }
 async function openStudent(id) {
   const [s, ch, py] = await Promise.all([
-    client.from("profiles").select("id,student_number,full_name,email,major,academic_year,semester,college_id,avatar_path,active,colleges(name)").eq("id", id).single(),
+    client.from("profiles").select("id,student_number,full_name,email,major,academic_year,semester,college_id,avatar_path,active,colleges!college_id(name)").eq("id", id).single(),
     client.from("charges").select("id,amount,term_label,created_at,fee_types(name)").eq("student_id", id).order("created_at", { ascending: false }),
     client.from("payments").select("id,amount,method,transaction_ref,status,created_at,proof_path").eq("student_id", id).order("created_at", { ascending: false })
   ]);
